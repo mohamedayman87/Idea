@@ -1,0 +1,117 @@
+{{--
+Idea card
+
+Usage:
+<x-idea.card :idea="$idea" :href="route('ideas.show', $idea)" />
+
+Props:
+idea App\Models\Idea (required)
+href Where the card goes when clicked. Without it the card is not a link.
+stages Ordered statuses. The progress track fills up to the idea's current status.
+maxLinks How many link chips to show before collapsing into "+N more".
+--}}
+@props([
+    'idea',
+    'href' => null,
+    'stages' => ['pending', 'in_progress', 'finished'],
+    'maxLinks' => 2,
+])
+
+@php
+    // `links` may be a real array (with an array cast) or a JSON string (without one).
+    // Decode up to twice so a double-encoded value doesn't break the card.
+    $links = $idea->links;
+    for ($i = 0; $i < 2 && is_string($links); $i++) {
+        $links = json_decode($links, true);
+    }
+
+    // Only ever render http(s) URLs, so a stored "javascript:" value can't become a link.
+    $links = collect(is_array($links) ? $links : [])
+        ->filter(fn($url) => is_string($url)
+            && preg_match('#^https?://#i', $url)
+            && filter_var($url, FILTER_VALIDATE_URL))
+        ->values();
+
+    $visibleLinks = $links->take($maxLinks);
+    $hiddenCount = $links->count() - $visibleLinks->count();
+
+    $status = $idea->status->label();
+    $position = array_search($status, $stages, true);
+    $filled = $position === false ? 0 : $position + 1;
+    $statusLabel = ucfirst(str_replace(['_', '-'], ' ', $status));
+@endphp
+
+<article {{ $attributes->class([
+    'group relative flex flex-col gap-5 rounded-xl border border-foreground/15 bg-background p-5',
+    'transition-colors duration-150 motion-reduce:transition-none',
+    'hover:border-foreground/40',
+    'has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-foreground/50 has-[.card-link:focus-visible]:ring-offset-2 has-[.card-link:focus-visible]:ring-offset-background',
+]) }}>
+    <div class="space-y-2">
+        <h3 class="text-lg font-semibold leading-snug tracking-tight text-balance">
+            @if ($href)
+                {{-- Stretched link: the ::after layer makes the whole card clickable
+                without nesting anchors, so the link chips below still work. --}}
+                <a href="{{ $href }}"
+                    class="card-link underline-offset-4 outline-none after:absolute after:inset-0 group-hover:underline">{{ $idea->title }}</a>
+            @else
+                {{ $idea->title }}
+            @endif
+        </h3>
+
+        @if (filled($idea->description))
+            <p class="line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                {{ $idea->description }}
+            </p>
+        @endif
+    </div>
+
+    @if ($visibleLinks->isNotEmpty())
+        <ul class="flex flex-wrap items-center gap-1.5">
+            @foreach ($visibleLinks as $url)
+                <li class="min-w-0">
+                    <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
+                        class="relative z-10 inline-flex max-w-44 items-center gap-1.5 rounded-md bg-foreground/5 px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50 motion-reduce:transition-none">
+                        <svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
+                        <span
+                            class="truncate">{{ preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST)) }}</span>
+                        <span class="sr-only">(opens in a new tab)</span>
+                    </a>
+                </li>
+            @endforeach
+
+            @if ($hiddenCount > 0)
+                <li class="px-1 text-xs text-muted-foreground">+{{ $hiddenCount }} more</li>
+            @endif
+        </ul>
+    @endif
+
+    <footer
+        class="mt-auto flex items-center justify-between gap-3 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
+        @if ($idea->created_at)
+            <time datetime="{{ $idea->created_at->toIso8601String() }}"
+                title="{{ $idea->created_at->format('M j, Y, g:i A') }}">Added
+                {{ $idea->created_at->diffForHumans() }}</time>
+        @else
+            <span></span>
+        @endif
+
+        {{-- The track is a real sequence (pending, in progress, completed), so it earns its place. --}}
+        <span class="flex items-center gap-2">
+            <span class="flex w-12 gap-0.5" aria-hidden="true">
+                @foreach ($stages as $index => $stage)
+                    <span @class([
+                        'h-1 flex-1 rounded-full',
+                        'bg-foreground' => $index < $filled,
+                        'bg-foreground/15' => $index >= $filled,
+                    ])></span>
+                @endforeach
+            </span>
+            <span class="font-medium text-foreground">{{ $statusLabel }}</span>
+        </span>
+    </footer>
+</article>
