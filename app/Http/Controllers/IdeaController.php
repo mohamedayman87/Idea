@@ -2,22 +2,40 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Idea;
 use App\Http\Requests\StoreIdeaRequest;
 use App\Http\Requests\UpdateIdeaRequest;
+use App\Models\Idea;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class IdeaController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request): View
     {
-       $ideas = Auth::user()->ideas()->get();
-       return view('idea.index',[
-        'ideas' => $ideas
-       ]);
+        $validated = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(['pending', 'in_progress', 'finished'])],
+        ]);
+
+        $status = $validated['status'] ?? null;
+
+        $ideas = Auth::user()
+            ->ideas()
+            ->when(
+                $status !== null,
+                fn (Builder $query): Builder => $query->where('status', $status),
+            )
+            ->get();
+
+        return view('idea.index', [
+            'ideas' => $ideas,
+            'status' => $status,
+        ]);
     }
 
     /**
