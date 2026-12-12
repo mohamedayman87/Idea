@@ -12,7 +12,7 @@ class StoreIdeaRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +23,12 @@ class StoreIdeaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', 'in:pending,in_progress,finished'],
+            'links' => ['nullable', 'array'],
+            'links.*' => ['nullable', 'url'],
+            'image' => ['nullable', 'image', 'max:2048'],
         ];
     }
 }

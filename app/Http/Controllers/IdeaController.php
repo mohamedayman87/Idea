@@ -28,7 +28,7 @@ class IdeaController extends Controller
             ->ideas()
             ->when(
                 $status !== null,
-                fn (Builder $query): Builder => $query->where('status', $status),
+                fn(Builder $query): Builder => $query->where('status', $status),
             )
             ->get();
 
@@ -43,7 +43,7 @@ class IdeaController extends Controller
      */
     public function create()
     {
-        //
+        return view('idea.create');
     }
 
     /**
@@ -51,7 +51,28 @@ class IdeaController extends Controller
      */
     public function store(StoreIdeaRequest $request)
     {
-        //
+        $data = $request->validated();
+
+        $data['links'] = array_values(array_filter($data['links'] ?? []));
+
+        if ($request->hasFile('image')) {
+            $imagePath = $request->file('image')->store('ideas', 'public');
+
+            if (! $imagePath) {
+                unset($data['image']);
+
+                return back()
+                    ->withInput()
+                    ->withErrors(['image' => 'The image could not be uploaded.']);
+            }
+
+            $data['image_path'] = $imagePath;
+        }
+        unset($data['image']);
+
+        Auth::user()->ideas()->create($data);
+
+        return to_route('idea.index')->with('success', 'Idea created successfully!');
     }
 
     /**
@@ -59,8 +80,8 @@ class IdeaController extends Controller
      */
     public function show(Idea $idea)
     {
-        return   view('idea.show',[
-            'idea' => $idea
+        return view('idea.show', [
+            'idea' => $idea,
         ]);
     }
 
@@ -86,6 +107,7 @@ class IdeaController extends Controller
     public function destroy(Idea $idea)
     {
         $idea->delete();
+
         return to_route('idea.index');
     }
 }

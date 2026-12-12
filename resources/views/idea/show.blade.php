@@ -40,9 +40,15 @@
         }
     </style>
 
-    <article class="">
+    <article class="py-10 md:py-14">
         {{-- Back --}}
-       <x-back/>
+        <a href="{{ url('/ideas') }}"
+           class="-ml-1 inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-sm text-white/55 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.5 4.5 7 10l5.5 5.5" />
+            </svg>
+            Back to ideas
+        </a>
 
         {{-- Header: title + the progress rail --}}
         <header class="mt-8 md:mt-10">
@@ -100,8 +106,8 @@
             </div>
 
             {{-- Side rail --}}
-            <aside class="lg:sticky  lg:self-start">
-                <section class="rounded-2xl border border-white/10 " aria-labelledby="links-heading">
+            <aside class="lg:sticky lg:top-8 lg:self-start">
+                <section class="rounded-2xl border border-white/10 p-6" aria-labelledby="links-heading">
                     <h2 id="links-heading" class="text-base font-semibold text-white">Links</h2>
 
                     @if ($links->isNotEmpty())
@@ -115,7 +121,9 @@
                                     <a href="{{ $link }}" target="_blank" rel="noopener noreferrer"
                                        class="-mx-3 block rounded-lg px-3 py-2.5 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                                         <span class="block truncate font-medium text-green-400">{{ $host }}</span>
-                                     
+                                        @if ($path)
+                                            {{-- <span class="block truncate text-sm text-white/45">{{ $path }}</span> --}}
+                                        @endif
                                         <span class="sr-only">(opens in a new tab)</span>
                                     </a>
                                 </li>
