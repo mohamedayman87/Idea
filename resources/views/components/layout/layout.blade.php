@@ -9,7 +9,7 @@
 </head>
 <body class="bg-background text-foreground">
     <x-layout.nav/>
-    <main class="max-w-7xl mx-auto px-6 py-10">
+    <main class="max-w-7xl mx-auto px-6 ">
         {{ $slot }}
     </main>
    <x-layout.flash />

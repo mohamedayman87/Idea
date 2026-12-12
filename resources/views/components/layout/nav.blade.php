@@ -2,7 +2,7 @@
     <div class="max-w-7xl mx-auto h-16 flex items-center justify-between">
         <div>
             <a href="/">
-                <img src="Images/idea_white_no_bg.png" alt="idea logo" width="150">
+                <img src="{{ asset('Images/idea_white_no_bg.png') }}" alt="idea logo" width="150" height="10">
             </a>
         </div>
 
