@@ -51,14 +51,14 @@ class IdeaController extends Controller
      */
     public function store(StoreIdeaRequest $request)
     {
-        $data = $request->validated();
+        $data = $request->safe()->except('steps');
 
         $data['links'] = array_values(array_filter($data['links'] ?? []));
 
         if ($request->hasFile('image')) {
             $imagePath = $request->file('image')->store('ideas', 'public');
 
-            if (! $imagePath) {
+            if (!$imagePath) {
                 unset($data['image']);
 
                 return back()
@@ -70,7 +70,10 @@ class IdeaController extends Controller
         }
         unset($data['image']);
 
-        Auth::user()->ideas()->create($data);
+        $idea = Auth::user()->ideas()->create($data);
+        $idea->step()->createMany(
+            collect($request->steps)->map(fn($step) => ['description' => $step])
+        );
 
         return to_route('idea.index')->with('success', 'Idea created successfully!');
     }

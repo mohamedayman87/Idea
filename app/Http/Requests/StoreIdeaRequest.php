@@ -28,6 +28,8 @@ class StoreIdeaRequest extends FormRequest
             'status' => ['required', 'in:pending,in_progress,finished'],
             'links' => ['nullable', 'array'],
             'links.*' => ['nullable', 'url'],
+            'steps' => ['nullable', 'array'],
+            'steps.*' => ['nullable', 'string','max:255'],
             'image' => ['nullable', 'image', 'max:2048'],
         ];
     }

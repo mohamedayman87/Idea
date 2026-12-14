@@ -12,6 +12,11 @@
         $oldLinks = [''];
     }
 
+    $steps = old('steps', ['']);
+    if (! is_array($steps) || count($steps) === 0) {
+        $steps = [''];
+    }
+
     $inputClasses = 'w-full rounded-xl border border-white/10 bg-transparent px-4 py-3 text-white placeholder:text-white/30 transition-colors focus:border-white/50 focus:outline-none';
 @endphp
 
@@ -101,7 +106,7 @@
                 @enderror
             </fieldset>
 
-            {{-- Links and image --}}
+            {{-- Links and steps --}}
             <div class="mt-12 grid gap-12 border-t border-white/10 pt-10 md:grid-cols-2 md:gap-10">
                 {{-- Links --}}
                 <fieldset>
@@ -143,8 +148,51 @@
                     </button>
                 </fieldset>
 
-                {{-- Image --}}
-                <div>
+                {{-- Steps --}}
+                <fieldset>
+                    <legend class="text-base font-semibold text-white">Steps</legend>
+                    <p class="mt-1 text-sm text-white/50">Break the idea into small steps you can check off.</p>
+
+                    <ul id="step-list" class="mt-5 space-y-3">
+                        @foreach ($steps as $i => $step)
+                            <li class="flex items-start gap-2" data-step-row>
+                                <div class="min-w-0 flex-1">
+                                    <input type="text"
+                                           name="steps[]"
+                                           value="{{ $step }}"
+                                           placeholder="Describe a step"
+                                           aria-label="Step"
+                                           maxlength="255"
+                                           autocomplete="off"
+                                           class="{{ $inputClasses }}">
+                                    @error('steps.' . $i)
+                                        <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <button type="button" data-remove-step
+                                        class="mt-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                        aria-label="Remove step">
+                                    <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+
+                    @error('steps')
+                        <p class="mt-2 text-sm text-red-400">{{ $message }}</p>
+                    @enderror
+
+                    <button type="button" id="add-step"
+                            class="mt-4 inline-flex items-center gap-2 rounded-full px-1 py-1.5 text-sm font-medium text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+                        Add another step
+                    </button>
+                </fieldset>
+            </div>
+
+            {{-- Image --}}
+            <div class="mt-12 border-t border-white/10 pt-10">
+                <div class="max-w-xl">
                     <p class="text-base font-semibold text-white" id="image-heading">Image</p>
                     <p class="mt-1 text-sm text-white/50">A sketch, screenshot or reference photo.</p>
 
@@ -211,6 +259,20 @@
         </li>
     </template>
 
+    <template id="step-row-template">
+        <li class="flex items-start gap-2" data-step-row>
+            <div class="min-w-0 flex-1">
+                <input type="text" name="steps[]" placeholder="Describe a step" aria-label="Step" maxlength="255" autocomplete="off"
+                       class="{{ $inputClasses }}">
+            </div>
+            <button type="button" data-remove-step
+                    class="mt-1.5 inline-flex size-9 shrink-0 items-center justify-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                    aria-label="Remove step">
+                <svg class="size-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" /></svg>
+            </button>
+        </li>
+    </template>
+
     <script>
         (() => {
             // ---- Description grows with its content ---------------------------------
@@ -222,24 +284,31 @@
             description.addEventListener('input', grow);
             grow();
 
-            // ---- Links: add and remove rows ------------------------------------------
-            const list = document.getElementById('link-list');
-            const template = document.getElementById('link-row-template');
+            // ---- Links and steps: add and remove rows --------------------------------
+            const setupRepeater = ({ listId, addId, templateId, removeSelector, rowSelector }) => {
+                const list = document.getElementById(listId);
+                const template = document.getElementById(templateId);
 
-            const addRow = (focus = true) => {
-                const row = template.content.firstElementChild.cloneNode(true);
-                list.appendChild(row);
-                if (focus) row.querySelector('input').focus();
+                const addRow = (focus = true) => {
+                    const row = template.content.firstElementChild.cloneNode(true);
+                    list.appendChild(row);
+                    if (focus) row.querySelector('input').focus();
+                };
+
+                document.getElementById(addId).addEventListener('click', () => addRow());
+
+                list.addEventListener('click', (event) => {
+                    const button = event.target.closest(removeSelector);
+                    if (!button) return;
+                    button.closest(rowSelector).remove();
+                    if (list.children.length === 0) addRow(false);
+                });
             };
 
-            document.getElementById('add-link').addEventListener('click', () => addRow());
-
-            list.addEventListener('click', (event) => {
-                const button = event.target.closest('[data-remove-link]');
-                if (!button) return;
-                button.closest('[data-link-row]').remove();
-                if (list.children.length === 0) addRow(false);
-            });
+            setupRepeater({ listId: 'link-list', addId: 'add-link', templateId: 'link-row-template',
+                            removeSelector: '[data-remove-link]', rowSelector: '[data-link-row]' });
+            setupRepeater({ listId: 'step-list', addId: 'add-step', templateId: 'step-row-template',
+                            removeSelector: '[data-remove-step]', rowSelector: '[data-step-row]' });
 
             // ---- Image: preview and remove -------------------------------------------
             const input = document.getElementById('image');
