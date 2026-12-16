@@ -164,8 +164,7 @@
 
                 @if ($idea->image_path)
                     <figure class="mt-12 overflow-hidden rounded-2xl border border-white/10">
-                        <img src="{{ asset('storage/' . $idea->image_path) }}" alt="Image for {{ $idea->title }}"
-                            class="aspect-video w-full object-cover">
+                       <img src="{{ asset('storage/' . $idea->image_path) }}" alt="Image for {{ $idea->title }}" class="aspect-video w-full object-cover">
                     </figure>
                 @endif
             </div>

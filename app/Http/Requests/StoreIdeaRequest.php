@@ -30,7 +30,7 @@ class StoreIdeaRequest extends FormRequest
             'links.*' => ['nullable', 'url'],
             'steps' => ['nullable', 'array'],
             'steps.*' => ['nullable', 'string','max:255'],
-            'image' => ['nullable', 'image', 'max:2048'],
+            'image' => ['nullable', 'image', 'max:5120'],
         ];
     }
 }

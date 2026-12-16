@@ -51,33 +51,24 @@ class IdeaController extends Controller
      */
     public function store(StoreIdeaRequest $request)
     {
-        $data = $request->safe()->except('steps');
-
-        $data['links'] = array_values(array_filter($data['links'] ?? []));
+        $data = $request->safe()->except(['steps', 'image']);
 
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('ideas', 'public');
-
-            if (!$imagePath) {
-                unset($data['image']);
-
-                return back()
-                    ->withInput()
-                    ->withErrors(['image' => 'The image could not be uploaded.']);
-            }
-
-            $data['image_path'] = $imagePath;
+            $data['image_path'] = $request->file('image')->store('Images', 'public');
         }
-        unset($data['image']);
 
         $idea = Auth::user()->ideas()->create($data);
-        $idea->step()->createMany(
-            collect($request->steps)->map(fn($step) => ['description' => $step])
-        );
+
+        $steps = collect($request->steps)
+            ->filter()                                   // removes null / empty strings
+            ->map(fn($step) => ['description' => $step]);
+
+        if ($steps->isNotEmpty()) {
+            $idea->step()->createMany($steps);
+        }
 
         return to_route('idea.index')->with('success', 'Idea created successfully!');
     }
-
     /**
      * Display the specified resource.
      */
