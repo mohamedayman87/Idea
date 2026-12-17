@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CreateIdea;
 use App\Http\Requests\StoreIdeaRequest;
 use App\Http\Requests\UpdateIdeaRequest;
 use App\Models\Idea;
+use Gate;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -60,7 +62,7 @@ class IdeaController extends Controller
         $idea = Auth::user()->ideas()->create($data);
 
         $steps = collect($request->steps)
-            ->filter()                                   // removes null / empty strings
+            ->filter()
             ->map(fn($step) => ['description' => $step]);
 
         if ($steps->isNotEmpty()) {
@@ -74,6 +76,7 @@ class IdeaController extends Controller
      */
     public function show(Idea $idea)
     {
+        Gate::authorize('workwith', $idea);
         return view('idea.show', [
             'idea' => $idea,
         ]);
@@ -84,7 +87,7 @@ class IdeaController extends Controller
      */
     public function edit(Idea $idea)
     {
-        //
+        Gate::authorize('workwith', $idea);
     }
 
     /**
@@ -92,7 +95,7 @@ class IdeaController extends Controller
      */
     public function update(UpdateIdeaRequest $request, Idea $idea)
     {
-        //
+        Gate::authorize('workwith', $idea);
     }
 
     /**
@@ -100,6 +103,7 @@ class IdeaController extends Controller
      */
     public function destroy(Idea $idea)
     {
+        Gate::authorize('workwith', $idea);
         $idea->delete();
 
         return to_route('idea.index');
