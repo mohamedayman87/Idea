@@ -11,6 +11,8 @@ Route::get('/ideas', [IdeaController::class, 'index'])->name('idea.index')->midd
 Route::get('/ideas/create', [IdeaController::class, 'create'])->name('idea.create')->middleware('auth');
 Route::post('/ideas', [IdeaController::class, 'store'])->name('idea.store')->middleware('auth');
 Route::get('/ideas/{idea}', [IdeaController::class, 'show'])->name('idea.show')->middleware('auth');
+Route::get('/ideas/{idea}/edit', [IdeaController::class, 'edit'])->name('idea.edit')->middleware('auth');
+Route::patch('/ideas/{idea}/edit', [IdeaController::class, 'update'])->name('idea.update')->middleware('auth');
 Route::delete('/ideas/{idea}', [IdeaController::class, 'destroy'])->name('idea.destroy')->middleware('auth');
 
 Route::patch('/steps/{step}',[StepController::class,"update"])->name('step.update')->middleware('auth');

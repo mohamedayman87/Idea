@@ -11,6 +11,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class IdeaController extends Controller
@@ -88,6 +90,9 @@ class IdeaController extends Controller
     public function edit(Idea $idea)
     {
         Gate::authorize('workwith', $idea);
+        return view("idea.edit", [
+            'idea' => $idea
+        ]);
     }
 
     /**
@@ -96,6 +101,30 @@ class IdeaController extends Controller
     public function update(UpdateIdeaRequest $request, Idea $idea)
     {
         Gate::authorize('workwith', $idea);
+        $data = $request->safe()->except(['steps', 'image', 'remove_image']);
+        if ($request->boolean('remove_image') && $idea->image_path) {
+            Storage::disk('public')->delete($idea->image_path);
+            $data['image_path'] = null;
+        }
+        if ($request->hasFile('image')) {
+            if ($idea->image_path) {
+                Storage::disk('public')->delete($idea->image_path);
+            }
+            $data['image_path'] = $request->file('image')->store('Images', 'public');
+        }
+        $idea->update($data);
+        $steps = collect($request->validated('steps'))
+            ->filter(fn($step) => filled($step['description'] ?? null))
+            ->map(fn($step) => [
+                'description' => $step['description'],
+                'finished' => (bool) ($step['finished'] ?? false),
+            ]);
+        $idea->step()->delete();
+        if ($steps->isNotEmpty()) {
+            $idea->step()->createMany($steps);
+        }
+        return to_route('idea.show', $idea)->with('success', 'Idea updated successfully!');
+
     }
 
     /**

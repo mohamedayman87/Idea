@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\IdeaStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateIdeaRequest extends FormRequest
 {
@@ -12,7 +14,7 @@ class UpdateIdeaRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
@@ -23,7 +25,17 @@ class UpdateIdeaRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'status' => ['required', Rule::enum(IdeaStatus::class)],
+            'links' => ['nullable', 'array', 'max:10'],
+            'links.*' => ['nullable', 'url', 'max:2048'],
+            'steps' => ['nullable', 'array', 'max:20'],
+            'steps.*.id' => ['nullable', 'integer'],
+            'steps.*.description' => ['required', 'string', 'max:255'],
+            'steps.*.finished' => ['nullable', 'boolean'],
+            'image' => ['nullable', 'image', 'max:5120'],
+            'remove_image' => ['nullable', 'boolean'],
         ];
     }
 }
