@@ -1,15 +1,3 @@
-{{--
-Idea card
-
-Usage:
-<x-idea.card :idea="$idea" :href="route('idea.show', $idea)" />
-
-Props:
-idea App\Models\Idea (required)
-href Where the card goes when clicked. Without it the card is not a link.
-stages Ordered statuses. The progress track fills up to the idea's current status.
-maxLinks How many link chips to show before collapsing into "+N more".
---}}
 @props([
     'idea',
     'href' => null,
@@ -18,14 +6,11 @@ maxLinks How many link chips to show before collapsing into "+N more".
 ])
 
 @php
-    // `links` may be a real array (with an array cast) or a JSON string (without one).
-    // Decode up to twice so a double-encoded value doesn't break the card.
     $links = $idea->links;
     for ($i = 0; $i < 2 && is_string($links); $i++) {
         $links = json_decode($links, true);
     }
 
-    // Only ever render http(s) URLs, so a stored "javascript:" value can't become a link.
     $links = collect(is_array($links) ? $links : [])
         ->filter(fn($url) => is_string($url)
             && preg_match('#^https?://#i', $url)
@@ -35,50 +20,92 @@ maxLinks How many link chips to show before collapsing into "+N more".
     $visibleLinks = $links->take($maxLinks);
     $hiddenCount = $links->count() - $visibleLinks->count();
 
-    // Cover image. The path is stored relative to the public disk (e.g. "Images/abc.jpg"),
-    // so it is served through the /storage symlink.
     $imageUrl = filled($idea->image_path) ? asset('storage/' . ltrim($idea->image_path, '/')) : null;
 
-    $status = $idea->status->label();
+    $status = $idea->status instanceof \BackedEnum ? $idea->status->value : $idea->status->label();
     $position = array_search($status, $stages, true);
     $filled = $position === false ? 0 : $position + 1;
     $isFinished = $filled === count($stages);
     $statusLabel = ucfirst(str_replace(['_', '-'], ' ', $status));
 
-    // Same colors as the status filter on the ideas page. Full class names are
-    // written out so Tailwind can see them.
     $tone = [
-        'pending' => ['bar' => 'bg-amber-500', 'text' => 'text-amber-600 dark:text-amber-400'],
-        'in_progress' => ['bar' => 'bg-sky-500', 'text' => 'text-sky-600 dark:text-sky-400'],
-        'finished' => ['bar' => 'bg-emerald-500', 'text' => 'text-emerald-600 dark:text-emerald-400'],
-    ][$status] ?? ['bar' => 'bg-foreground', 'text' => 'text-foreground'];
+        'pending' => [
+            'bar' => 'bg-amber-400',
+            'text' => 'text-amber-300',
+            'dot' => 'bg-amber-400',
+            'badge' => 'bg-amber-400/10 text-amber-300 ring-amber-400/20',
+            'hover' => 'hover:border-amber-400/35',
+        ],
+        'in_progress' => [
+            'bar' => 'bg-sky-400',
+            'text' => 'text-sky-300',
+            'dot' => 'bg-sky-400',
+            'badge' => 'bg-sky-400/10 text-sky-300 ring-sky-400/20',
+            'hover' => 'hover:border-sky-400/35',
+        ],
+        'finished' => [
+            'bar' => 'bg-emerald-400',
+            'text' => 'text-emerald-300',
+            'dot' => 'bg-emerald-400',
+            'badge' => 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20',
+            'hover' => 'hover:border-emerald-400/35',
+        ],
+    ][$status] ?? [
+        'bar' => 'bg-primary',
+        'text' => 'text-primary',
+        'dot' => 'bg-primary',
+        'badge' => 'bg-primary/10 text-primary ring-primary/20',
+        'hover' => 'hover:border-primary/40',
+    ];
+
+    $hasLoadedSteps = $idea->relationLoaded('step') && $idea->step->isNotEmpty();
+    $stepsTotal = $hasLoadedSteps ? $idea->step->count() : 0;
+    $stepsDone = $hasLoadedSteps ? $idea->step->where('finished', true)->count() : 0;
 @endphp
 
-{{-- No padding on the article itself: the image runs edge to edge at the top,
-and the text sits in its own padded wrapper below. --}}
 <article {{ $attributes->class([
-    'group relative flex flex-col overflow-hidden rounded-2xl border border-foreground/15 bg-background',
-    'transition-colors duration-150 motion-reduce:transition-none',
-    'hover:border-foreground/40 hover:bg-foreground/[0.02]',
-    'has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-foreground/50 has-[.card-link:focus-visible]:ring-offset-2 has-[.card-link:focus-visible]:ring-offset-background',
+    'group relative flex flex-col overflow-hidden rounded-2xl border border-border bg-card/75 backdrop-blur-sm',
+    'shadow-[0_1px_0_0_oklch(1_0_0/0.04)_inset,0_12px_30px_-18px_oklch(0_0_0/0.7)]',
+    'transition-all duration-200 motion-reduce:transition-none',
+    'hover:-translate-y-0.5 hover:bg-card-elevated/90 hover:shadow-[0_1px_0_0_oklch(1_0_0/0.07)_inset,0_20px_40px_-20px_oklch(0_0_0/0.85)]',
+    $tone['hover'],
+    'has-[.card-link:focus-visible]:ring-2 has-[.card-link:focus-visible]:ring-primary/60 has-[.card-link:focus-visible]:ring-offset-2 has-[.card-link:focus-visible]:ring-offset-background',
 ]) }}>
     @if ($imageUrl)
-        {{-- Decorative: the title below already names the idea, so alt is empty.
-        The muted background shows while the image loads or if it fails. --}}
-        <figure class="aspect-video overflow-hidden border-b border-foreground/10 bg-foreground/5">
+        <figure class="relative aspect-[16/10] overflow-hidden border-b border-border/80 bg-muted">
             <img src="{{ $imageUrl }}" alt="" loading="lazy" decoding="async"
-                class="size-full object-cover transition-transform duration-300 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.03]">
+                 class="size-full object-cover transition-transform duration-500 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.04]">
+            <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-card/70 via-transparent to-transparent"></div>
+            <span class="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full bg-background/75 px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ring-1 {{ $tone['badge'] }}">
+                <span class="size-1.5 rounded-full {{ $tone['dot'] }}" aria-hidden="true"></span>
+                {{ $statusLabel }}
+            </span>
         </figure>
     @endif
 
-    <div class="flex flex-1 flex-col gap-5 p-6">
+    <div class="flex flex-1 flex-col gap-4 p-5 sm:p-6">
         <div class="space-y-2.5">
-            <h3 class="text-lg font-semibold leading-snug tracking-tight text-balance">
+            @if (! $imageUrl)
+                <div class="flex items-center justify-between gap-2">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ring-1 {{ $tone['badge'] }}">
+                        <span class="size-1.5 rounded-full {{ $tone['dot'] }}" aria-hidden="true"></span>
+                        {{ $statusLabel }}
+                    </span>
+
+                    @if ($hasLoadedSteps)
+                        <span class="text-[11px] font-medium tabular-nums text-muted-foreground">
+                            {{ $stepsDone }}/{{ $stepsTotal }} steps
+                        </span>
+                    @endif
+                </div>
+            @endif
+
+            <h3 class="text-lg font-semibold leading-snug tracking-tight text-foreground text-balance transition-colors group-hover:text-primary">
                 @if ($href)
-                    {{-- Stretched link: the ::after layer makes the whole card clickable
-                    (image included) without nesting anchors, so the link chips below still work. --}}
                     <a href="{{ $href }}"
-                        class="card-link underline-offset-4 outline-none after:absolute after:inset-0 group-hover:underline">{{ $idea->title }}</a>
+                       class="card-link outline-none after:absolute after:inset-0">
+                        {{ $idea->title }}
+                    </a>
                 @else
                     {{ $idea->title }}
                 @endif
@@ -88,6 +115,8 @@ and the text sits in its own padded wrapper below. --}}
                 <p class="{{ $imageUrl ? 'line-clamp-2' : 'line-clamp-3' }} text-sm leading-relaxed text-muted-foreground">
                     {{ $idea->description }}
                 </p>
+            @else
+                <p class="text-sm italic text-muted-foreground/55">No description yet.</p>
             @endif
         </div>
 
@@ -96,14 +125,13 @@ and the text sits in its own padded wrapper below. --}}
                 @foreach ($visibleLinks as $url)
                     <li class="min-w-0">
                         <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
-                            class="relative z-10 inline-flex max-w-44 items-center gap-1.5 rounded-full bg-foreground/5 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/50 motion-reduce:transition-none">
-                            <svg class="size-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                           class="relative z-10 inline-flex max-w-44 items-center gap-1.5 rounded-full border border-border bg-background/50 px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 motion-reduce:transition-none">
+                            <svg class="size-3 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                             </svg>
-                            <span
-                                class="truncate">{{ preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST)) }}</span>
+                            <span class="truncate">{{ preg_replace('/^www\./i', '', (string) parse_url($url, PHP_URL_HOST)) }}</span>
                             <span class="sr-only">(opens in a new tab)</span>
                         </a>
                     </li>
@@ -115,37 +143,40 @@ and the text sits in its own padded wrapper below. --}}
             </ul>
         @endif
 
-        <footer
-            class="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-foreground/10 pt-4 text-xs text-muted-foreground">
-            {{-- The track is a real sequence (pending, in progress, finished), so it earns its place.
-            It is the one colored element on the card; everything else stays neutral. --}}
-            <span class="flex items-center gap-2.5">
-                <span class="flex w-14 gap-0.5" aria-hidden="true">
+        <footer class="mt-auto flex items-center justify-between gap-3 border-t border-border/70 pt-4 text-xs text-muted-foreground">
+            <div class="flex items-center gap-2.5">
+                <span class="flex w-14 gap-1" aria-hidden="true">
                     @foreach ($stages as $index => $stage)
                         <span @class([
-                            'h-1.5 flex-1 rounded-full',
+                            'h-1.5 flex-1 rounded-full transition-colors',
                             $tone['bar'] => $index < $filled,
-                            'bg-foreground/15' => $index >= $filled,
+                            'bg-foreground/12' => $index >= $filled,
                         ])></span>
                     @endforeach
                 </span>
-                <span class="inline-flex items-center gap-1 font-medium {{ $tone['text'] }}">
-                    @if ($isFinished)
-                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"
-                            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @if ($isFinished)
+                    <span class="inline-flex items-center gap-1 font-medium text-emerald-300">
+                        <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M20 6 9 17l-5-5" />
                         </svg>
-                    @endif
-                    <span class="sr-only">Status:</span>
-                    {{ $statusLabel }}
-                </span>
-            </span>
+                        Done
+                    </span>
+                @elseif ($idea->created_at)
+                    <time datetime="{{ $idea->created_at->toIso8601String() }}"
+                          title="{{ $idea->created_at->format('M j, Y, g:i A') }}">
+                        {{ $idea->created_at->diffForHumans() }}
+                    </time>
+                @endif
+            </div>
 
-            @if ($idea->created_at)
-                <time datetime="{{ $idea->created_at->toIso8601String() }}"
-                    title="{{ $idea->created_at->format('M j, Y, g:i A') }}">Added
-                    {{ $idea->created_at->diffForHumans() }}</time>
-            @endif
+            <span class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground/80 transition-all group-hover:translate-x-0.5 group-hover:text-foreground">
+                Open
+                <svg class="size-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7.5 4.5 13 10l-5.5 5.5" />
+                </svg>
+            </span>
         </footer>
     </div>
 </article>

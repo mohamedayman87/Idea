@@ -1,110 +1,110 @@
 label,
 .label {
-  display: block;
-  font-size: var(--text-sm);
-  font-weight: var(--font-weight-medium);
-  color: var(--color-foreground);
-  margin-bottom: calc(var(--spacing) * 1.5);
+    display: block;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-medium);
+    color: color-mix(in oklch, var(--color-foreground) 90%, transparent);
+    margin-bottom: calc(var(--spacing) * 1.5);
 }
 
 /* Shared field styles */
 .input,
 .textarea {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
-  background-color: var(--color-card);
-  color: var(--color-foreground);
-  font: inherit;
-  font-size: 1rem; /* 16px on mobile stops iOS zooming on focus */
-  caret-color: var(--color-primary);
-  outline: 2px solid transparent; /* stays visible in forced-colors mode */
-  outline-offset: 2px;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
+    background-color: color-mix(in oklch, var(--color-background) 70%, var(--color-card));
+    color: var(--color-foreground);
+    font: inherit;
+    font-size: 1rem; /* prevents iOS zoom on focus */
+    caret-color: var(--color-primary);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition:
+        border-color 140ms ease,
+        background-color 140ms ease,
+        box-shadow 140ms ease;
 }
 
 .input {
-  height: calc(var(--spacing) * 10);
+    height: calc(var(--spacing) * 11);
 }
 
 .textarea {
-  min-height: calc(var(--spacing) * 28);
-  resize: vertical;
-  line-height: 1.5;
+    min-height: calc(var(--spacing) * 30);
+    resize: vertical;
+    line-height: 1.6;
 }
 
 .input::placeholder,
 .textarea::placeholder {
-  color: var(--color-muted-foreground);
+    color: color-mix(in oklch, var(--color-muted-foreground) 75%, transparent);
 }
 
 .input:hover:not(:disabled),
 .textarea:hover:not(:disabled) {
-  border-color: color-mix(in oklch, var(--color-primary) 35%, var(--color-border));
+    border-color: color-mix(in oklch, var(--color-primary) 35%, var(--color-border-strong));
 }
 
 .input:focus-visible,
 .textarea:focus-visible {
-  outline: 0;
-  border-color: var(--color-primary);
-  box-shadow:
-    0 0 0 calc(var(--spacing) * .5) var(--color-background),
-    0 0 0 calc(var(--spacing) * 1) color-mix(in oklch, var(--color-primary) 70%, transparent);
+    outline: 0;
+    background-color: var(--color-card);
+    border-color: var(--color-primary);
+    box-shadow:
+        0 0 0 3px color-mix(in oklch, var(--color-primary) 18%, transparent);
 }
 
 .input:disabled,
 .textarea:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .input[aria-invalid="true"],
 .textarea[aria-invalid="true"] {
-  border-color: var(--color-danger, oklch(0.65 0.2 25));
+    border-color: var(--color-danger);
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-danger) 14%, transparent);
 }
 
 @media (min-width: 48rem) {
-  .input,
-  .textarea {
-    font-size: var(--text-sm);
-  }
+    .input,
+    .textarea {
+        font-size: var(--text-sm);
+    }
 }
 
-/* File input: the button matches .btn-outlined */
-input[type=file] {
-  display: block;
-  width: 100%;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--color-muted-foreground);
+/* File input */
+input[type="file"] {
+    display: block;
+    width: 100%;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--color-muted-foreground);
 }
 
-input[type=file]::file-selector-button {
-  margin-right: calc(var(--spacing) * 3);
-  height: calc(var(--spacing) * 8);
-  padding-inline: calc(var(--spacing) * 3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: var(--color-foreground);
-  font: inherit;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
+input[type="file"]::file-selector-button {
+    margin-right: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 8);
+    padding-inline: calc(var(--spacing) * 3.5);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-full);
+    background: var(--color-card-elevated);
+    color: var(--color-foreground);
+    font: inherit;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
 }
 
-input[type=file]::file-selector-button:hover {
-  background: color-mix(in srgb, black 25%, var(--color-input));
+input[type="file"]::file-selector-button:hover {
+    background: color-mix(in oklch, var(--color-foreground) 10%, var(--color-card-elevated));
+    border-color: color-mix(in oklch, var(--color-foreground) 25%, var(--color-border-strong));
 }
 
-/* Gold touches that tie the page together */
-::selection {
-  background: color-mix(in oklch, var(--color-primary) 35%, transparent);
-}
-
-input[type=checkbox],
-input[type=radio] {
-  accent-color: var(--color-primary);
+input[type="checkbox"],
+input[type="radio"] {
+    accent-color: var(--color-primary);
 }

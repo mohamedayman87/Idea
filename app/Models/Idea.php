@@ -4,7 +4,6 @@ namespace App\Models;
 
 use App\IdeaStatus;
 use Database\Factories\IdeaFactory;
-use Illuminate\Database\Eloquent\Casts\AsArrayObject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,11 +15,6 @@ class Idea extends Model
     use HasFactory;
 
     protected $fillable = ['title', 'description', 'status', 'image_path', 'links'];
-
-    protected $casts = [
-        'links' => AsArrayObject::class,
-        'status' => IdeaStatus::class,
-    ];
 
     protected $attributes = [
         'status' => IdeaStatus::PENDING->value,
@@ -36,10 +30,14 @@ class Idea extends Model
         return $this->hasMany(Step::class);
     }
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
             'links' => 'array',
+            'status' => IdeaStatus::class,
         ];
     }
 }

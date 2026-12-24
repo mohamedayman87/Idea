@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\IdeaStatus;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreIdeaRequest extends FormRequest
 {
@@ -25,11 +27,11 @@ class StoreIdeaRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'status' => ['required', 'in:pending,in_progress,finished'],
-            'links' => ['nullable', 'array'],
-            'links.*' => ['nullable', 'url'],
-            'steps' => ['nullable', 'array'],
-            'steps.*' => ['nullable', 'string','max:255'],
+            'status' => ['required', Rule::enum(IdeaStatus::class)],
+            'links' => ['nullable', 'array', 'max:10'],
+            'links.*' => ['nullable', 'url:http,https', 'max:2048'],
+            'steps' => ['nullable', 'array', 'max:20'],
+            'steps.*' => ['nullable', 'string', 'max:255'],
             'image' => ['nullable', 'image', 'max:5120'],
         ];
     }

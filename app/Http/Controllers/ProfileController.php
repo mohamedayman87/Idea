@@ -2,43 +2,49 @@
 
 namespace App\Http\Controllers;
 
-use Auth;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
-    public function edit()
+    public function edit(): View
     {
         return view('profile.edit', [
             'user' => Auth::user(),
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request): RedirectResponse
     {
         $user = Auth::user();
-        $request->validate([
+
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($user->id)
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
             'password' => ['nullable', Password::default()],
         ]);
 
-        Auth::user()->update([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->filled('password') ? $request->password : $user->password
-        ]);
+        $attributes = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
 
-        return to_route("profile.edit")->with('success', "profile updated successfully!!");
+        if ($request->filled('password')) {
+            $attributes['password'] = $validated['password'];
+        }
+
+        $user->update($attributes);
+
+        return to_route('profile.edit')->with('success', 'Profile updated successfully.');
     }
-
-
 }
