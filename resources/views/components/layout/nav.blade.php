@@ -9,10 +9,11 @@
         <div class="flex gap-x-10 items-center">
 
             @auth
-            <form action="/logout" method="post">
-                @csrf
-                <button>Log out</button>
-            </form>
+                <a href="{{ route("profile.edit") }}">profile</a>
+                <form action="/logout" method="post">
+                    @csrf
+                    <button>Log out</button>
+                </form>
             @endauth
 
             @guest

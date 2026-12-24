@@ -1,4 +1,4 @@
-@props(['label' => false, 'name', 'type' => 'text'])
+@props(['label' => false, 'name', 'type' => 'text' ])
 
 <div class="space-y-2">
     @if($label)
@@ -16,6 +16,8 @@
         @if ($type !== 'password')
             value="{{ old($name, $attributes->get('value')) }}"
         @endif
+
+
         @error($name)
         aria-invalid="true"
             aria-describedby="{{ $name }}-error"

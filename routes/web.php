@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\IdeaController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RegisterUserController;
 use App\Http\Controllers\SessionsController;
 use App\Http\Controllers\StepController;
@@ -15,12 +16,15 @@ Route::get('/ideas/{idea}/edit', [IdeaController::class, 'edit'])->name('idea.ed
 Route::patch('/ideas/{idea}/edit', [IdeaController::class, 'update'])->name('idea.update')->middleware('auth');
 Route::delete('/ideas/{idea}', [IdeaController::class, 'destroy'])->name('idea.destroy')->middleware('auth');
 
-Route::patch('/steps/{step}',[StepController::class,"update"])->name('step.update')->middleware('auth');
+Route::patch('/steps/{step}', [StepController::class, "update"])->name('step.update')->middleware('auth');
 
 Route::get('/register', [RegisterUserController::class, 'create'])->name('register')->middleware('guest');
 Route::post('/register', [RegisterUserController::class, 'store'])->middleware('guest');
 
 Route::get('/login', [SessionsController::class, 'create'])->name('login')->middleware('guest');
 Route::post('/login', [SessionsController::class, 'store'])->middleware('guest');
+
+Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit')->middleware('auth');
+Route::patch('profile', [ProfileController::class, 'update'])->name('profile.update')->middleware('auth');
 
 Route::post('/logout', [SessionsController::class, 'destroy'])->middleware('auth');
