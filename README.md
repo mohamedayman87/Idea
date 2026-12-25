@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="public/Images/idea_white_no_bg.png" alt="Idea Logo" width="220">
+<img src="docs/banner.svg" alt="Idea: capture it, plan it, finish it" width="100%">
 
 ### Capture your thoughts. Make a plan. Finish what you start.
 
@@ -38,6 +38,8 @@ Collect sparks, attach reference links and cover images, break big thoughts into
 ---
 
 ## 🧭 How It Works
+
+<img src="docs/lifecycle.svg" alt="Pending, then In progress, then Finished" width="100%">
 
 ### Idea Lifecycle
 
